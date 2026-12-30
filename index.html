@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloc-notes</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#f97316">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f1f3f8;--card:#fff;--text:#1f2937;--muted:#6b7280;--line:#e5e7eb;--accent:#4f46e5;--accent-soft:color-mix(in srgb,var(--accent) 14%,var(--card));--danger:#ef4444;--ok:#10b981;--fs:17px}
+html[data-theme=dark]{--bg:#0f172a;--card:#1e293b;--text:#e5e7eb;--muted:#94a3b8;--line:#334155;--danger:#f87171}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;gap:16px;padding:16px;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text)}
+aside,main{background:var(--card);border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,.07);display:flex;flex-direction:column;overflow:hidden;min-width:0}
+aside{width:310px;flex-shrink:0;transition:width .2s}main{flex:1;padding:18px;gap:10px}
+.head{padding:16px 16px 8px;display:flex;align-items:center;gap:6px}
+.head h1{margin:0;font-size:1.2rem;flex:1}
+.searchbox{padding:0 16px 8px;display:flex;flex-direction:column;gap:6px}
+.searchbox .two{display:flex;gap:6px}.searchbox select{flex:1;min-width:0}
+input,textarea,select{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:10px;outline:none;transition:.15s}
+select option{color:#111}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+#search,.searchbox select{padding:8px 10px}#search{width:100%}
+button{font:inherit;font-weight:600;padding:8px 14px;border:0;border-radius:10px;cursor:pointer;background:var(--accent);color:#fff;transition:.15s}
+button:hover{filter:brightness(1.1)}button:disabled{opacity:.4;cursor:not-allowed}
+button.ghost{background:transparent;color:var(--danger);border:1px solid var(--danger)}
+button.plain{background:transparent;color:var(--muted);border:1px solid var(--line)}
+button.icon{background:transparent;color:var(--text);padding:5px 9px;font-size:1.05rem;border:1px solid transparent}
+button.icon:hover{background:var(--accent-soft)}button.icon.on{background:var(--accent-soft);border-color:var(--accent)}
+#list{overflow:auto;flex:1;padding:0 8px 8px}
+.item{padding:10px 12px;cursor:pointer;border-left:5px solid transparent;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}.item:hover,.item.active{background:var(--accent-soft)}
+.item.drag{opacity:.4}
+.item b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item p{margin:3px 0;color:var(--muted);font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item small{color:var(--muted);font-size:.75rem}
+.chip{background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:1px 8px;margin-left:6px;font-size:.7rem}
+.empty{text-align:center;color:var(--muted);padding:30px 10px}
+#ntitle{font-size:1.5rem;font-weight:700;padding:8px 12px;border-color:transparent}
+.meta,.tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.small{padding:6px 9px;font-size:.85rem;max-width:170px}
+.tools{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px 0}
+.tools button.icon{min-width:34px}
+.colors{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:30px;height:30px;border-radius:50%;cursor:pointer;border:3px solid transparent;padding:0}
+.mini .sw{width:20px;height:20px;border-width:2px}
+.sw.sel{border-color:var(--text)}
+.prog{display:none;align-items:center;gap:8px;font-size:.8rem;color:var(--muted)}
+.prog .barbg{flex:1;height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.prog .barbg div{height:100%;background:var(--ok);width:0;transition:.2s}
+#nbody,#preview{flex:1;padding:12px;font-size:var(--fs);line-height:1.6;border-color:transparent;overflow:auto;min-height:0}
+#nbody{resize:none}
+#preview{display:none}
+#preview h1,#preview h2,#preview h3{margin:.6em 0 .3em}#preview ul{padding-left:22px;margin:.3em 0}
+#preview li.chk{list-style:none;margin-left:-22px}#preview li.done span{text-decoration:line-through;color:var(--muted)}
+#preview code{background:var(--accent-soft);padding:1px 5px;border-radius:5px}#preview p{margin:.3em 0}
+.bar{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:10px;flex-wrap:wrap}
+.bar .sp{flex:1;color:var(--muted);font-size:.8rem;min-width:120px}
+.trash-only{display:none}.ro .trash-only{display:inline-block}.ro .edit-only{display:none!important}
+#toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px);background:var(--ok);color:#fff;padding:10px 20px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;z-index:30}
+#toast.show{opacity:1;transform:translate(-50%,0)}#toast.err{background:var(--danger)}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:20}
+#overlay.show{display:flex}
+#panel{background:var(--card);border-radius:16px;padding:22px;width:min(420px,92vw);max-height:86vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#panel h2{margin:0 0 14px}#panel input[type=password]{width:100%;padding:10px;margin-bottom:10px}
+.row{margin-bottom:16px}.row label{display:block;font-weight:600;margin-bottom:6px;font-size:.9rem}
+.row select{width:100%;padding:9px}.row input[type=range]{width:100%;padding:0}
+.err{color:var(--danger);font-size:.85rem;min-height:1.2em;margin-bottom:8px}
+.btns{display:flex;gap:8px;justify-content:flex-end}
+.ver{padding:10px;border-bottom:1px solid var(--line);cursor:pointer}.ver:hover{background:var(--accent-soft)}
+.ver small{color:var(--muted);display:block}
+@media(max-width:700px){body{flex-direction:column;padding:8px;gap:8px}aside{width:100%;height:42%}}
+</style></head><body>
+<aside id="side">
+ <div class="head"><h1>📝 <span data-i="title"></span></h1><button class="icon" id="gear">⚙️</button><button id="new"></button></div>
+ <div class="searchbox"><input id="search"><div class="two"><select id="view"></select><select id="sort"></select></div></div>
+ <div id="list"></div>
+</aside>
+<main id="main">
+ <input id="ntitle">
+ <div class="meta edit-only">
+  <input id="folder" class="small" list="fdl"><datalist id="fdl"></datalist>
+  <div id="ncolors" class="colors mini"></div>
+  <input type="datetime-local" id="remind" class="small">
+  <button class="icon" id="pin">📌</button><button class="icon" id="lock">🔒</button><button class="icon" id="hist">🕘</button>
+ </div>
+ <div class="tools edit-only">
+  <button class="icon" id="tB"><b>B</b></button><button class="icon" id="tI"><i>I</i></button><button class="icon" id="tH">H</button>
+  <button class="icon" id="tL">•</button><button class="icon" id="tC">☑</button><button class="icon" id="mic">🎤</button>
+  <button class="icon" id="prev">👁</button>
+ </div>
+ <div class="prog edit-only" id="prog"><div class="barbg"><div></div></div><span></span></div>
+ <textarea id="nbody"></textarea><div id="preview"></div>
+ <div class="bar">
+  <span class="sp"><span id="stats"></span> <span id="status"></span></span>
+  <button class="plain" id="close"></button>
+  <button class="ghost edit-only" id="del"></button><button class="edit-only" id="save"></button>
+  <button class="trash-only" id="restore"></button><button class="ghost trash-only" id="delf"></button>
+ </div>
+</main>
+<div id="toast"></div>
+<div id="overlay"><div id="panel"></div></div>
+<script>
+const T={
+fr:{title:'Mes notes',settings:'Paramètres',theme:'Thème',auto:'Automatique',light:'Clair',dark:'Sombre',color:'Couleur',lang:'Langue',fontsize:'Taille du texte',done:'Terminé',new:'+ Nouvelle',search:'🔍 Rechercher…',ttl:'Titre',body:'Écrivez votre note… (Markdown : **gras**, # titre, - liste, - [ ] tâche)',close:'✕ Fermer',del:'🗑 Corbeille',save:'💾 Sauvegarder',saved:'Note sauvegardée ✓',draft:'Brouillon enregistré',none:'Aucune note',untitled:'Sans titre',blank:'Note vide',loc:'fr-FR',all:'Toutes les notes',trash:'🗑 Corbeille',sDate:'Tri : date',sTitle:'Tri : titre',sManual:'Tri : manuel (glisser)',folder:'Dossier…',pin:'Épingler',remind:'Rappel',lock:'Chiffrer avec mot de passe',unlock:'Retirer le chiffrement',hist:'Historique des versions',preview:'Aperçu / Édition',words:'mots',chars:'car.',restore:'Restaurer',delf:'Supprimer définitivement',empty:'Vider la corbeille',trashInfo:'Les notes de la corbeille sont supprimées après 30 jours.',confirmPerm:'Supprimer définitivement ?',confirmEmpty:'Vider toute la corbeille ?',pwd:'Mot de passe',pwd2:'Confirmer le mot de passe',pwdMismatch:'Les mots de passe diffèrent.',pwdWrong:'Mot de passe incorrect.',lockNew:'Choisissez un mot de passe. Il est impossible de le récupérer s’il est perdu.',lockAsk:'Cette note est chiffrée. Entrez le mot de passe.',ok:'OK',cancel:'Annuler',noVer:'Aucune version enregistrée.',verLocked:'L’historique est désactivé pour les notes chiffrées.',verAsk:'Restaurer cette version ?',open:'Ouvrir',noSpeech:'Dictée vocale non disponible sur ce navigateur.',noCrypto:'Chiffrement indisponible (ouvrez la page en https ou localhost).',unlockAsk:'Retirer définitivement le chiffrement de cette note ?',locked:'Note chiffrée',tB:'Gras',tI:'Italique',tH:'Titre',tL:'Liste à puces',tC:'Case à cocher'},
+en:{title:'My notes',settings:'Settings',theme:'Theme',auto:'Automatic',light:'Light',dark:'Dark',color:'Color',lang:'Language',fontsize:'Text size',done:'Done',new:'+ New',search:'🔍 Search…',ttl:'Title',body:'Write your note… (Markdown: **bold**, # title, - list, - [ ] task)',close:'✕ Close',del:'🗑 Trash',save:'💾 Save',saved:'Note saved ✓',draft:'Draft saved',none:'No notes',untitled:'Untitled',blank:'Empty note',loc:'en-GB',all:'All notes',trash:'🗑 Trash',sDate:'Sort: date',sTitle:'Sort: title',sManual:'Sort: manual (drag)',folder:'Folder…',pin:'Pin',remind:'Reminder',lock:'Encrypt with password',unlock:'Remove encryption',hist:'Version history',preview:'Preview / Edit',words:'words',chars:'chars',restore:'Restore',delf:'Delete permanently',empty:'Empty trash',trashInfo:'Notes in the trash are deleted after 30 days.',confirmPerm:'Delete permanently?',confirmEmpty:'Empty the whole trash?',pwd:'Password',pwd2:'Confirm password',pwdMismatch:'Passwords do not match.',pwdWrong:'Wrong password.',lockNew:'Choose a password. It cannot be recovered if lost.',lockAsk:'This note is encrypted. Enter the password.',ok:'OK',cancel:'Cancel',noVer:'No saved versions.',verLocked:'History is disabled for encrypted notes.',verAsk:'Restore this version?',open:'Open',noSpeech:'Voice dictation is not available in this browser.',noCrypto:'Encryption unavailable (use https or localhost).',unlockAsk:'Permanently remove encryption from this note?',locked:'Encrypted note',tB:'Bold',tI:'Italic',tH:'Heading',tL:'Bullet list',tC:'Checkbox'},
+es:{title:'Mis notas',settings:'Ajustes',theme:'Tema',auto:'Automático',light:'Claro',dark:'Oscuro',color:'Color',lang:'Idioma',fontsize:'Tamaño del texto',done:'Listo',new:'+ Nueva',search:'🔍 Buscar…',ttl:'Título',body:'Escribe tu nota… (Markdown: **negrita**, # título, - lista, - [ ] tarea)',close:'✕ Cerrar',del:'🗑 Papelera',save:'💾 Guardar',saved:'Nota guardada ✓',draft:'Borrador guardado',none:'Sin notas',untitled:'Sin título',blank:'Nota vacía',loc:'es-ES',all:'Todas las notas',trash:'🗑 Papelera',sDate:'Orden: fecha',sTitle:'Orden: título',sManual:'Orden: manual (arrastrar)',folder:'Carpeta…',pin:'Fijar',remind:'Recordatorio',lock:'Cifrar con contraseña',unlock:'Quitar cifrado',hist:'Historial de versiones',preview:'Vista previa / Editar',words:'palabras',chars:'car.',restore:'Restaurar',delf:'Eliminar definitivamente',empty:'Vaciar papelera',trashInfo:'Las notas de la papelera se eliminan tras 30 días.',confirmPerm:'¿Eliminar definitivamente?',confirmEmpty:'¿Vaciar toda la papelera?',pwd:'Contraseña',pwd2:'Confirmar contraseña',pwdMismatch:'Las contraseñas no coinciden.',pwdWrong:'Contraseña incorrecta.',lockNew:'Elige una contraseña. No se puede recuperar si se pierde.',lockAsk:'Esta nota está cifrada. Introduce la contraseña.',ok:'OK',cancel:'Cancelar',noVer:'Sin versiones guardadas.',verLocked:'El historial está desactivado para notas cifradas.',verAsk:'¿Restaurar esta versión?',open:'Abrir',noSpeech:'Dictado por voz no disponible en este navegador.',noCrypto:'Cifrado no disponible (usa https o localhost).',unlockAsk:'¿Quitar el cifrado de esta nota definitivamente?',locked:'Nota cifrada',tB:'Negrita',tI:'Cursiva',tH:'Título',tL:'Lista',tC:'Casilla'},
+de:{title:'Meine Notizen',settings:'Einstellungen',theme:'Design',auto:'Automatisch',light:'Hell',dark:'Dunkel',color:'Farbe',lang:'Sprache',fontsize:'Textgröße',done:'Fertig',new:'+ Neu',search:'🔍 Suchen…',ttl:'Titel',body:'Notiz schreiben… (Markdown: **fett**, # Titel, - Liste, - [ ] Aufgabe)',close:'✕ Schließen',del:'🗑 Papierkorb',save:'💾 Speichern',saved:'Notiz gespeichert ✓',draft:'Entwurf gespeichert',none:'Keine Notizen',untitled:'Ohne Titel',blank:'Leere Notiz',loc:'de-DE',all:'Alle Notizen',trash:'🗑 Papierkorb',sDate:'Sortierung: Datum',sTitle:'Sortierung: Titel',sManual:'Sortierung: manuell (ziehen)',folder:'Ordner…',pin:'Anheften',remind:'Erinnerung',lock:'Mit Passwort verschlüsseln',unlock:'Verschlüsselung entfernen',hist:'Versionsverlauf',preview:'Vorschau / Bearbeiten',words:'Wörter',chars:'Zeichen',restore:'Wiederherstellen',delf:'Endgültig löschen',empty:'Papierkorb leeren',trashInfo:'Notizen im Papierkorb werden nach 30 Tagen gelöscht.',confirmPerm:'Endgültig löschen?',confirmEmpty:'Ganzen Papierkorb leeren?',pwd:'Passwort',pwd2:'Passwort bestätigen',pwdMismatch:'Passwörter stimmen nicht überein.',pwdWrong:'Falsches Passwort.',lockNew:'Wähle ein Passwort. Bei Verlust ist keine Wiederherstellung möglich.',lockAsk:'Diese Notiz ist verschlüsselt. Passwort eingeben.',ok:'OK',cancel:'Abbrechen',noVer:'Keine gespeicherten Versionen.',verLocked:'Verlauf ist für verschlüsselte Notizen deaktiviert.',verAsk:'Diese Version wiederherstellen?',open:'Öffnen',noSpeech:'Spracheingabe in diesem Browser nicht verfügbar.',noCrypto:'Verschlüsselung nicht verfügbar (https oder localhost nutzen).',unlockAsk:'Verschlüsselung dieser Notiz dauerhaft entfernen?',locked:'Verschlüsselte Notiz',tB:'Fett',tI:'Kursiv',tH:'Überschrift',tL:'Aufzählung',tC:'Kontrollkästchen'}};
+const COLORS={Indigo:'#4f46e5',Rouge:'#ef4444',Jaune:'#eab308',Orange:'#f97316',Vert:'#10b981',Bleu:'#0ea5e9',Rose:'#ec4899',Violet:'#8b5cf6'};
+const $=id=>document.getElementById(id);
+let S=Object.assign({theme:'auto',color:'#4f46e5',lang:'fr',fs:17,sort:'date'},JSON.parse(localStorage.getItem('settings')||'{}'));
+let notes=JSON.parse(localStorage.getItem('notes')||'[]'),cur=null,view='__all',previewing=false,sess={},timer=null,pending=false;
+const t=k=>(T[S.lang]&&T[S.lang][k])||T.en[k]||k;
+const get=id=>notes.find(n=>n.id===id);
+const store=()=>localStorage.setItem('notes',JSON.stringify(notes));
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const h=(tag,p={},...ch)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(p)){if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(k==='style')e.style.cssText=v;else e[k]=v}ch.flat().forEach(c=>e.append(c));return e};
+function toast(m,err){const x=$('toast');x.textContent=m;x.classList.toggle('err',!!err);x.classList.add('show');setTimeout(()=>x.classList.remove('show'),1800)}
+let dismiss=null;
+function modal(node,d){dismiss=d||null;$('panel').replaceChildren(node);$('overlay').classList.add('show')}
+function closeModal(){$('overlay').classList.remove('show');dismiss=null}
+function dismissModal(){const d=dismiss;closeModal();if(d)d()}
+$('overlay').addEventListener('click',e=>{if(e.target.id==='overlay')dismissModal()});
+
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64=b=>{let s='';new Uint8Array(b).forEach(c=>s+=String.fromCharCode(c));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const hasCrypto=()=>window.crypto&&crypto.subtle;
+async function deriveKey(pw,salt){const m=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:200000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function encWith(s,text){const iv=crypto.getRandomValues(new Uint8Array(12));const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},s.key,enc.encode(text));return{salt:b64(s.salt),iv:b64(iv),data:b64(c)}}
+async function openCipher(o,pw){const salt=unb64(o.salt),key=await deriveKey(pw,salt);const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(o.iv)},key,unb64(o.data));return{key,salt,body:dec.decode(p)}}
+
+function askPwd(msg,twice){return new Promise(res=>{
+ const i1=h('input',{type:'password',placeholder:t('pwd')}),i2=twice?h('input',{type:'password',placeholder:t('pwd2')}):null,err=h('div',{class:'err'});
+ const go=()=>{if(!i1.value)return;if(i2&&i1.value!==i2.value){err.textContent=t('pwdMismatch');return}const v=i1.value;closeModal();res(v)};
+ [i1,i2].forEach(i=>i&&i.addEventListener('keydown',e=>{if(e.key==='Enter')go()}));
+ modal(h('div',{},h('h2',{textContent:'🔒'}),h('p',{textContent:msg}),i1,i2||'',err,h('div',{class:'btns'},h('button',{class:'plain',textContent:t('cancel'),onclick:()=>{closeModal();res(null)}}),h('button',{textContent:t('ok'),onclick:go}))),()=>res(null));
+ setTimeout(()=>i1.focus(),30)})}
+
+function md(src){
+ const inline=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>').replace(/`(.+?)`/g,'<code>$1</code>');
+ let out='',inL=false;const cl=()=>{if(inL){out+='</ul>';inL=false}},op=()=>{if(!inL){out+='<ul>';inL=true}};
+ src.split('\n').forEach((l,i)=>{let m;
+  if(m=l.match(/^(#{1,3})\s+(.*)/)){cl();out+='<h'+m[1].length+'>'+inline(m[2])+'</h'+m[1].length+'>'}
+  else if(m=l.match(/^\s*[-*]\s+\[( |x|X)\]\s?(.*)/)){op();const d=m[1]!==' ';out+='<li class="chk'+(d?' done':'')+'"><input type="checkbox" data-line="'+i+'"'+(d?' checked':'')+'> <span>'+inline(m[2])+'</span></li>'}
+  else if(m=l.match(/^\s*[-*]\s+(.*)/)){op();out+='<li>'+inline(m[1])+'</li>'}
+  else if(l.trim()===''){cl();out+='<br>'}
+  else{cl();out+='<p>'+inline(l)+'</p>'}});
+ cl();return out}
+const taskCount=b=>{const a=b.match(/^\s*[-*]\s+\[( |x|X)\]/gm)||[];return[a.filter(x=>!/\[ \]/.test(x)).length,a.length]};
+
+function labels(){
+ document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
+ $('new').textContent=t('new');$('search').placeholder=t('search');$('ntitle').placeholder=t('ttl');$('nbody').placeholder=t('body');
+ $('folder').placeholder=t('folder');$('close').textContent=t('close');$('del').textContent=t('del');$('save').textContent=t('save');
+ $('restore').textContent=t('restore');$('delf').textContent=t('delf');
+ $('pin').title=t('pin');$('remind').title=t('remind');$('hist').title=t('hist');$('prev').title=t('preview');
+ $('tB').title=t('tB');$('tI').title=t('tI');$('tH').title=t('tH');$('tL').title=t('tL');$('tC').title=t('tC');$('mic').title='🎤';
+ $('sort').replaceChildren(...[['date','sDate'],['title','sTitle'],['manual','sManual']].map(([v,k])=>h('option',{value:v,textContent:t(k)})));$('sort').value=S.sort;
+}
+function applySettings(){
+ const dark=S.theme==='dark'||(S.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);
+ const r=document.documentElement;r.dataset.theme=dark?'dark':'light';r.style.setProperty('--accent',S.color);r.style.setProperty('--fs',S.fs+'px');r.lang=S.lang;
+ labels();render();refreshMeta()}
+const setS=()=>{localStorage.setItem('settings',JSON.stringify(S));applySettings()};
+function openSettings(){
+ const sel=(key,opts)=>{const s=h('select',{onchange:e=>{S[key]=e.target.value;setS();openSettings()}},...opts.map(([v,l])=>h('option',{value:v,textContent:l})));s.value=S[key];return s};
+ const cols=h('div',{class:'colors'},...Object.entries(COLORS).map(([n,c])=>h('button',{class:'sw'+(S.color===c?' sel':''),style:'background:'+c,title:n,onclick:()=>{S.color=c;setS();openSettings()}})));
+ const fs=h('input',{type:'range',min:12,max:28,value:S.fs,oninput:e=>{S.fs=+e.target.value;fl.textContent=S.fs+' px';document.documentElement.style.setProperty('--fs',S.fs+'px');localStorage.setItem('settings',JSON.stringify(S))}});
+ const fl=h('span',{textContent:S.fs+' px'});
+ modal(h('div',{},h('h2',{textContent:'⚙️ '+t('settings')}),
+  h('div',{class:'row'},h('label',{textContent:t('theme')}),sel('theme',[['auto',t('auto')],['light',t('light')],['dark',t('dark')]])),
+  h('div',{class:'row'},h('label',{textContent:t('color')}),cols),
+  h('div',{class:'row'},h('label',{textContent:t('fontsize')+' : '}),fl,fs),
+  h('div',{class:'row'},h('label',{textContent:t('lang')}),sel('lang',[['fr','Français'],['en','English'],['es','Español'],['de','Deutsch']])),
+  h('button',{style:'width:100%',textContent:t('done'),onclick:closeModal})))}
+$('gear').onclick=openSettings;
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',applySettings);
+
+function visible(){
+ const q=$('search').value.toLowerCase();
+ let f=notes.filter(n=>view==='__trash'?!!n.deleted:(!n.deleted&&(view==='__all'||n.folder===view)));
+ f=f.filter(n=>!q||(n.title+' '+(n.locked?'':n.body)+' '+(n.folder||'')).toLowerCase().includes(q));
+ f.sort((a,b)=>(!!b.pinned-!!a.pinned)||(S.sort==='title'?(a.title||'').localeCompare(b.title||''):S.sort==='manual'?(a.order??0)-(b.order??0):b.date-a.date));
+ return f}
+function render(){
+ const folders=[...new Set(notes.filter(n=>!n.deleted&&n.folder).map(n=>n.folder))].sort();
+ if(view!=='__all'&&view!=='__trash'&&!folders.includes(view))view='__all';
+ const tc=notes.filter(n=>n.deleted).length;
+ $('view').replaceChildren(h('option',{value:'__all',textContent:t('all')}),...folders.map(f=>h('option',{value:f,textContent:'📁 '+f})),h('option',{value:'__trash',textContent:t('trash')+(tc?' ('+tc+')':'')}));
+ $('view').value=view;
+ $('fdl').replaceChildren(...folders.map(f=>h('option',{value:f})));
+ const L=$('list');L.replaceChildren();
+ const f=visible(),drag=S.sort==='manual'&&view!=='__trash';
+ if(view==='__trash'){L.append(h('div',{class:'empty',textContent:t('trashInfo')}));if(tc)L.append(h('div',{style:'text-align:center;padding:6px'},h('button',{class:'ghost',textContent:t('empty'),onclick:()=>{if(confirm(t('confirmEmpty'))){notes=notes.filter(n=>!n.deleted);if(cur&&!get(cur)){cur=null;load()}store();render()}}})))}
+ else if(!f.length){L.append(h('div',{class:'empty',textContent:t('none')}));return}
+ f.forEach(n=>{
+  const d=h('div',{class:'item'+(n.id===cur?' active':''),draggable:drag,style:n.color?'border-left-color:'+n.color:'',onclick:()=>openNote(n.id)},
+   h('b',{textContent:(n.pinned?'📌 ':'')+(n.locked?'🔒 ':'')+(n.title||t('untitled'))}),
+   h('p',{textContent:n.locked?t('locked'):((n.body||'').replace(/[#*\[\]`-]/g,'').trim().slice(0,70)||t('blank'))}),
+   h('small',{textContent:new Date(n.date).toLocaleString(t('loc'),{dateStyle:'medium',timeStyle:'short'})+(n.reminder&&!n.reminded?'  🔔':'')},n.folder?h('span',{class:'chip',textContent:n.folder}):''));
+  if(drag){
+   d.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',n.id);d.classList.add('drag')});
+   d.addEventListener('dragend',()=>d.classList.remove('drag'));
+   d.addEventListener('dragover',e=>e.preventDefault());
+   d.addEventListener('drop',e=>{e.preventDefault();const id=+e.dataTransfer.getData('text/plain');if(id===n.id)return;
+    const ids=visible().map(x=>x.id).filter(x=>x!==id);ids.splice(ids.indexOf(n.id),0,id);ids.forEach((x,i)=>get(x).order=i);store();render()})}
+  L.append(d)})}
+
+function refreshMeta(){
+ const n=get(cur);if(!n)return;
+ $('folder').value=n.folder||'';
+ $('ncolors').replaceChildren(h('button',{class:'sw'+(!n.color?' sel':''),style:'background:var(--line)',title:'—',onclick:()=>setProp('color',null)}),...Object.entries(COLORS).map(([nm,c])=>h('button',{class:'sw'+(n.color===c?' sel':''),style:'background:'+c,title:nm,onclick:()=>setProp('color',c)})));
+ $('remind').value=n.reminder?new Date(n.reminder-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16):'';
+ $('pin').classList.toggle('on',!!n.pinned);
+ $('lock').textContent=n.locked?'🔓':'🔒';$('lock').title=n.locked?t('unlock'):t('lock');$('lock').classList.toggle('on',!!n.locked);
+ $('hist').disabled=!!n.locked;
+ $('main').classList.toggle('ro',!!n.deleted);$('ntitle').readOnly=$('nbody').readOnly=!!n.deleted;
+ stats()}
+function setProp(k,v){const n=get(cur);if(!n)return;n[k]=v;store();render();refreshMeta()}
+function stats(){const b=$('nbody').value;const w=(b.trim().match(/\S+/g)||[]).length;
+ $('stats').textContent=w+' '+t('words')+' · '+b.length+' '+t('chars');
+ const[d,tot]=taskCount(b),p=$('prog');p.style.display=tot?'flex':'none';
+ if(tot){p.querySelector('.barbg div').style.width=(100*d/tot)+'%';p.querySelector('span').textContent=d+'/'+tot}}
+function setPreview(b){previewing=b;$('nbody').style.display=b?'none':'';$('preview').style.display=b?'block':'none';$('prev').classList.toggle('on',b);if(b)$('preview').innerHTML=md($('nbody').value)}
+$('prev').onclick=()=>setPreview(!previewing);
+$('preview').addEventListener('click',e=>{const c=e.target.closest('input[data-line]');if(!c||get(cur)?.deleted)return;
+ const ls=$('nbody').value.split('\n'),i=+c.dataset.line;ls[i]=ls[i].replace(/\[( |x|X)\]/,m=>m==='[ ]'?'[x]':'[ ]');$('nbody').value=ls.join('\n');edit();setPreview(true)});
+
+function snap(n,force){n.versions=n.versions||[];const l=n.versions[0];
+ if(l&&l.body===n.body&&l.title===n.title)return;
+ if(!l||force||Date.now()-l.date>60000){n.versions.unshift({title:n.title,body:n.body,date:Date.now()});n.versions.length=Math.min(n.versions.length,25)}}
+async function persist(force){
+ const n=get(cur);if(!n||n.deleted)return;
+ n.title=$('ntitle').value;const b=$('nbody').value;n.date=Date.now();
+ if(n.locked){const s=sess[n.id];s.body=b;n.cipher=await encWith(s,b)}else{n.body=b;snap(n,force)}
+ store();render();stats();$('status').textContent='· '+t('draft')+' '+new Date().toLocaleTimeString(t('loc'))}
+function edit(){if(!get(cur)||get(cur).deleted)return;stats();if(get(cur).locked){pending=true;clearTimeout(timer);timer=setTimeout(async()=>{pending=false;await persist()},300)}else persist()}
+async function flush(){clearTimeout(timer);if(pending){pending=false;await persist()}}
+
+function load(){const n=get(cur);const A=$('side');
+ $('ntitle').value=n?n.title:'';$('nbody').value=n?(n.locked?(sess[n.id]?sess[n.id].body:''):n.body):'';
+ $('main').style.display=n?'':'none';A.style.width=n?'':'100%';A.style.maxWidth=n?'':'700px';A.style.margin=n?'':'0 auto';A.style.height=n?'':'100%';
+ $('status').textContent='';setPreview(false);if(n)refreshMeta()}
+async function openNote(id){await flush();const n=get(id);if(!n)return;
+ if(n.locked&&!sess[id]){if(!hasCrypto()){toast(t('noCrypto'),1);return}
+  const pw=await askPwd(t('lockAsk'));if(!pw)return;
+  try{sess[id]=await openCipher(n.cipher,pw)}catch(e){toast(t('pwdWrong'),1);return}}
+ if(cur&&cur!==id)delete sess[cur];cur=id;load();render()}
+async function closeNote(){await flush();if(get(cur)&&!get(cur).deleted)await persist();delete sess[cur];cur=null;load();render()}
+function add(){const n={id:Date.now(),title:'',body:'',date:Date.now(),folder:(view!=='__all'&&view!=='__trash')?view:'',order:Math.min(0,...notes.map(x=>x.order??0))-1};
+ notes.push(n);if(view==='__trash')view='__all';cur=n.id;store();load();render();$('ntitle').focus()}
+async function save(){await flush();await persist(true);toast(t('saved'))}
+
+async function toggleLock(){const n=get(cur);if(!n||n.deleted)return;await flush();
+ if(!hasCrypto()){toast(t('noCrypto'),1);return}
+ if(!n.locked){const pw=await askPwd(t('lockNew'),true);if(!pw)return;
+  const salt=crypto.getRandomValues(new Uint8Array(16)),key=await deriveKey(pw,salt),s={key,salt,body:$('nbody').value};
+  n.title=$('ntitle').value;n.cipher=await encWith(s,s.body);n.body='';n.versions=[];n.locked=true;sess[n.id]=s}
+ else{if(!confirm(t('unlockAsk')))return;n.body=sess[n.id].body;n.locked=false;delete n.cipher;delete sess[n.id]}
+ n.date=Date.now();store();render();refreshMeta()}
+function openHistory(){const n=get(cur);if(!n)return;
+ const list=n.locked?[h('p',{textContent:t('verLocked')})]:(n.versions&&n.versions.length?n.versions.map(v=>h('div',{class:'ver',onclick:async()=>{if(!confirm(t('verAsk')))return;await flush();n.title=$('ntitle').value;n.body=$('nbody').value;snap(n,true);n.title=v.title;n.body=v.body;n.date=Date.now();store();closeModal();load();render()}},h('b',{textContent:v.title||t('untitled')}),h('small',{textContent:new Date(v.date).toLocaleString(t('loc'))}),h('div',{textContent:(v.body||'').slice(0,90)}))):[h('p',{textContent:t('noVer')})]);
+ flush().then(()=>{if(!n.locked)snap(n,false);modal(h('div',{},h('h2',{textContent:'🕘 '+t('hist')}),...list,h('div',{class:'btns',style:'margin-top:12px'},h('button',{textContent:t('done'),onclick:closeModal}))))})}
+
+function wrap(m){const a=$('nbody'),s=a.selectionStart,e=a.selectionEnd,v=a.value;a.value=v.slice(0,s)+m+v.slice(s,e)+m+v.slice(e);a.focus();a.setSelectionRange(s+m.length,e+m.length);edit()}
+function prefix(p){const a=$('nbody'),s=a.selectionStart,v=a.value,i=v.lastIndexOf('\n',s-1)+1;a.value=v.slice(0,i)+p+v.slice(i);a.focus();a.setSelectionRange(s+p.length,s+p.length);edit()}
+const tool=f=>()=>{if(previewing)setPreview(false);f()};
+$('tB').onclick=tool(()=>wrap('**'));$('tI').onclick=tool(()=>wrap('*'));$('tH').onclick=tool(()=>prefix('## '));
+$('tL').onclick=tool(()=>prefix('- '));$('tC').onclick=tool(()=>prefix('- [ ] '));
+
+let rec=null;
+$('mic').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast(t('noSpeech'),1);return}
+ if(rec){rec.stop();return}if(previewing)setPreview(false);
+ rec=new SR();rec.lang=t('loc');rec.continuous=true;rec.interimResults=false;
+ rec.onresult=e=>{let x='';for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)x+=e.results[i][0].transcript;
+  if(x){const a=$('nbody');a.value+=(a.value&&!/\s$/.test(a.value)?' ':'')+x.trim();edit()}};
+ rec.onend=()=>{rec=null;$('mic').classList.remove('on')};rec.onerror=()=>{};rec.start();$('mic').classList.add('on')};
+
+$('remind').onchange=e=>{const n=get(cur);if(!n)return;n.reminder=e.target.value?new Date(e.target.value).getTime():null;n.reminded=false;store();render();
+ if(n.reminder&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission()};
+setInterval(()=>{const now=Date.now();notes.forEach(n=>{if(n.reminder&&!n.reminded&&!n.deleted&&n.reminder<=now){n.reminded=true;store();render();
+ if('Notification' in window&&Notification.permission==='granted')try{new Notification('🔔 '+(n.title||t('untitled')))}catch(e){}
+ modal(h('div',{},h('h2',{textContent:'🔔 '+t('remind')}),h('p',{textContent:n.title||t('untitled')}),h('div',{class:'btns'},h('button',{class:'plain',textContent:t('ok'),onclick:closeModal}),h('button',{textContent:t('open'),onclick:()=>{closeModal();openNote(n.id)}}))))}})},15000);
+
+$('folder').onchange=e=>setProp('folder',e.target.value.trim());
+$('pin').onclick=()=>{const n=get(cur);if(n)setProp('pinned',!n.pinned)};
+$('lock').onclick=toggleLock;$('hist').onclick=openHistory;
+$('del').onclick=async()=>{const n=get(cur);if(!n)return;await flush();if(!n.locked)await persist();n.deleted=Date.now();delete sess[n.id];cur=null;store();load();render()};
+$('restore').onclick=()=>{const n=get(cur);if(n){delete n.deleted;store();cur=null;load();render()}};
+$('delf').onclick=()=>{if(!confirm(t('confirmPerm')))return;notes=notes.filter(n=>n.id!==cur);cur=null;store();load();render()};
+$('close').onclick=closeNote;$('new').onclick=add;$('save').onclick=save;
+$('search').oninput=render;$('ntitle').oninput=edit;$('nbody').oninput=edit;
+$('view').onchange=e=>{view=e.target.value;render()};
+$('sort').onchange=e=>{S.sort=e.target.value;localStorage.setItem('settings',JSON.stringify(S));render()};
+document.addEventListener('keydown',e=>{const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
+ if(e.key==='Escape'){if($('overlay').classList.contains('show'))dismissModal();else if(cur)closeNote();return}
+ if(mod&&k==='s'){e.preventDefault();if(cur&&!get(cur).deleted)save()}
+ else if(mod&&k==='n'){e.preventDefault();add()}
+ else if(mod&&k==='f'){e.preventDefault();$('search').focus()}
+ else if(mod&&k==='b'&&document.activeElement===$('nbody')){e.preventDefault();wrap('**')}
+ else if(mod&&k==='i'&&document.activeElement===$('nbody')){e.preventDefault();wrap('*')}});
+notes=notes.filter(n=>!n.deleted||Date.now()-n.deleted<30*864e5);store();
+load();applySettings();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
